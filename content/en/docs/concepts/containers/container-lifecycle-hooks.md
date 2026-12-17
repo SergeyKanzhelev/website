@@ -27,16 +27,21 @@ There are two hooks that are exposed to Containers:
 
 `PostStart`
 
-This hook is executed immediately after a container is created.
-It runs **concurrently** with the container's `ENTRYPOINT` (main process),
-meaning the hook may run before, during, or after the main process starts.
+The kubelet runs this hook right after the container runtime starts the container.
+By then, the runtime has launched the container's `ENTRYPOINT` (main process),
+but the kubelet does not wait for that process to make any progress:
+the hook and the main process run **concurrently**, and Kubernetes guarantees
+no ordering between them. The hook can run before the main process
+executes its first instruction, while it initializes, or after it is ready.
+Do not write a handler that depends on the main process having reached some state,
+and do not write an application that depends on the handler having finished.
 
-No parameters are passed to the handler.
+Kubernetes passes no parameters to the handler.
 
 {{< note >}}
-While the hook runs concurrently with the container process,
-it can delay container status updates;
-the container may not transition to `Running` until the hook completes.
+Although the hook runs concurrently with the container process,
+the kubelet waits for the hook to complete before it reports the container as `Running`,
+and before it starts the next container in the Pod.
 {{< /note >}}
 
 `PreStop`
@@ -77,8 +82,8 @@ the Kubernetes management system executes the handler according to the hook acti
 `httpGet`, `tcpSocket` ([deprecated](/docs/reference/generated/kubernetes-api/v1.35/#lifecyclehandler-v1-core))
 and `sleep` are executed by the kubelet process, and `exec` is executed in the container.
 
-The `PostStart` hook handler call is initiated when a container is created,
-meaning the container ENTRYPOINT and the `PostStart` hook are triggered simultaneously. 
+The kubelet calls the `PostStart` hook handler as soon as the container runtime has started the container,
+so the container's `ENTRYPOINT` and the `PostStart` hook run concurrently.
 (This means it generally doesn't make sense to use an HTTP hook for `PostStart`, since
 there is no guarantee that the container's process will have fully started up when the
 hook runs.)

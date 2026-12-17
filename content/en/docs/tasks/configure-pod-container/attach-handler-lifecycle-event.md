@@ -64,12 +64,13 @@ The output shows the text written by the postStart handler:
 
 ## Discussion
 
-Kubernetes sends the postStart event immediately after the Container is created.
-There is no guarantee, however, that the postStart handler is called before
-the Container's entrypoint is called. The postStart handler runs asynchronously
-relative to the Container's code, but Kubernetes' management of the container
-blocks until the postStart handler completes. The Container's status is not
-set to RUNNING until the postStart handler completes.
+Kubernetes sends the postStart event immediately after the container runtime starts the Container.
+The postStart handler runs concurrently with the Container's entrypoint, so there is
+no guarantee about which of them makes progress first: the handler can run before,
+during, or after the entrypoint initializes. Kubernetes' management of the container
+blocks until the postStart handler completes. The kubelet does not report the
+Container's status as `Running`, and does not start the next container in the Pod,
+until the postStart handler completes.
 
 Kubernetes sends the preStop event immediately before the Container is terminated.
 Kubernetes' management of the Container blocks until the preStop handler completes,
